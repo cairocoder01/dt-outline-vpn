@@ -5,7 +5,7 @@
  * Description: Disciple.Tools - Outline VPN is intended to integrate login security using Outline VPN.
  * Text Domain: disciple-tools-outline-vpn
  * Domain Path: /languages
- * Version:  0.4
+ * Version:  0.5
  * Author URI: https://github.com/cairocoder01
  * GitHub Plugin URI: https://github.com/cairocoder01/dt-outline-vpn
  * Requires at least: 4.7.0
