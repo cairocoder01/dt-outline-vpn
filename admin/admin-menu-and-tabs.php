@@ -134,7 +134,7 @@ class Disciple_Tools_Outline_VPN_Tab_General {
     }
 
     public function main_column() {
-        $webhook_url = get_option( "dt_outline_vpn_webhook_url" );
+        $webhook_url = get_option( 'dt_outline_vpn_webhook_url' );
         ?>
         <form method="POST" action="">
         <?php wp_nonce_field( 'security_headers', 'security_headers_nonce' ); ?>
@@ -181,7 +181,7 @@ class Disciple_Tools_Outline_VPN_Tab_General {
         if ( !empty( $_POST ) ){
             if ( isset( $_POST['security_headers_nonce'] ) && wp_verify_nonce( sanitize_key( $_POST['security_headers_nonce'] ), 'security_headers' ) ) {
                 if ( isset( $_POST['webhook_url'] ) ) {
-                    update_option( "dt_outline_vpn_webhook_url", sanitize_text_field( wp_unslash( $_POST['webhook_url'] ) ) );
+                    update_option( 'dt_outline_vpn_webhook_url', sanitize_text_field( wp_unslash( $_POST['webhook_url'] ) ) );
                 }
             }
         }
