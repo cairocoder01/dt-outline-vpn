@@ -54,7 +54,6 @@ function disciple_tools_outline_vpn() {
     }
 
     return Disciple_Tools_Outline_VPN::instance();
-
 }
 add_action( 'after_setup_theme', 'disciple_tools_outline_vpn', 20 );
 
@@ -97,7 +96,6 @@ class Disciple_Tools_Outline_VPN {
             add_filter( 'user_row_actions', array( $this, 'filter_user_row_actions' ), 10, 2 );
             add_action( 'init', array( $this, 'action_init' ) );
         }
-
     }
 
     /**
@@ -118,8 +116,8 @@ class Disciple_Tools_Outline_VPN {
 
         $actions['resend_vpn_email'] = sprintf(
             '<a href="%s">%s</a>',
-            esc_url($link . $user->user_email),
-            esc_html__('Send VPN key', 'dt-outline-vpn')
+            esc_url( $link . $user->user_email ),
+            esc_html__( 'Send VPN key', 'dt-outline-vpn' )
         );
 
         return $actions;
@@ -127,22 +125,22 @@ class Disciple_Tools_Outline_VPN {
 
     public function action_init()
     {
-        if (!isset($_REQUEST['action']) || $_REQUEST['action'] !== 'trigger_outline_vpn_webhook') {
+        if ( !isset( $_REQUEST['action'] ) || $_REQUEST['action'] !== 'trigger_outline_vpn_webhook' ) {
             return;
         }
 
         if ( !current_user_can( 'manage_dt' ) ) {
-            wp_die(esc_html__('Could not send VPN key.', 'disciple-tools-outline-vpn'), 403);
+            wp_die( esc_html__( 'Could not send VPN key.', 'disciple-tools-outline-vpn' ), 403 );
             exit;
         }
 
-        $current_user = (is_user_logged_in()) ? wp_get_current_user() : null;
+        $current_user = ( is_user_logged_in() ) ? wp_get_current_user() : null;
 
-        switch ($_REQUEST['action']) {
+        switch ( $_REQUEST['action'] ) {
 
             // We're attempting to switch to another user:
             case 'trigger_outline_vpn_webhook':
-                $link = get_option( "dt_outline_vpn_webhook_url" );
+                $link = get_option( 'dt_outline_vpn_webhook_url' );
                 if ( isset( $_REQUEST['email'] ) && isset( $link ) ) {
                     $email = $_REQUEST['email'];
                     // error_log( 'triggered: ' . $email);
@@ -157,27 +155,27 @@ class Disciple_Tools_Outline_VPN {
                     // POST the data to the endpoint
                     $result = wp_remote_post( $link, $args );
 
-                    if (is_wp_error( $result )) {
+                    if ( is_wp_error( $result ) ) {
                         echo '<div id="message" class="error notice is-dismissible"><p>'
-                            . __('Error sending request to webhook.', 'disciple-tools-outline-vpn')
+                            . __( 'Error sending request to webhook.', 'disciple-tools-outline-vpn' )
                             . '</p></div>';
                     } else {
                         echo '<div id="message" class="updated notice is-dismissible"><p>'
-                            . __('Sent VPN key to user: ', 'disciple-tools-outline-vpn')
+                            . __( 'Sent VPN key to user: ', 'disciple-tools-outline-vpn' )
                             . $email
                             . '</p></div>';
                     }
                 } else if ( !isset( $_REQUEST['email'] ) ) {
                     echo '<div id="message" class="error notice is-dismissible"><p>'
-                        . __('Could not send VPN key. Email address is missing.', 'disciple-tools-outline-vpn')
+                        . __( 'Could not send VPN key. Email address is missing.', 'disciple-tools-outline-vpn' )
                         . '</p></div>';
                 } else if ( !isset( $link ) ) {
                     echo '<div id="message" class="error notice is-dismissible"><p>'
-                        . __('Could not send VPN key. Webhook URL is not configured.', 'disciple-tools-outline-vpn')
+                        . __( 'Could not send VPN key. Webhook URL is not configured.', 'disciple-tools-outline-vpn' )
                         . '</p></div>';
                 } else {
                     echo '<div id="message" class="error notice is-dismissible"><p>'
-                        . __('Could not send VPN key.', 'disciple-tools-outline-vpn')
+                        . __( 'Could not send VPN key.', 'disciple-tools-outline-vpn' )
                         . '</p></div>';
                 }
 
@@ -330,20 +328,20 @@ if ( !function_exists( 'dt_hook_ajax_notice_handler' ) ){
  * @see https://github.com/DiscipleTools/disciple-tools-version-control/wiki/How-to-Update-the-Starter-Plugin
  */
 add_action( 'plugins_loaded', function (){
-   if ( ( is_admin() || wp_doing_cron() ) && !( is_multisite() && class_exists( 'DT_Multisite' ) ) ){
-       // Check for plugin updates
-       if ( ! class_exists( 'Puc_v4_Factory' ) ) {
-           if ( file_exists( get_template_directory() . '/dt-core/libraries/plugin-update-checker/plugin-update-checker.php' ) ){
-               require( get_template_directory() . '/dt-core/libraries/plugin-update-checker/plugin-update-checker.php' );
-           }
-       }
-       if ( class_exists( 'Puc_v4_Factory' ) ){
-           Puc_v4_Factory::buildUpdateChecker(
-               'https://raw.githubusercontent.com/cairocoder01/dt-outline-vpn/master/version-control.json',
-               __FILE__,
-               'disciple-tools-outline-vpn'
-           );
+    if ( ( is_admin() || wp_doing_cron() ) && !( is_multisite() && class_exists( 'DT_Multisite' ) ) ){
+        // Check for plugin updates
+        if ( ! class_exists( 'Puc_v4_Factory' ) ) {
+            if ( file_exists( get_template_directory() . '/dt-core/libraries/plugin-update-checker/plugin-update-checker.php' ) ){
+                require( get_template_directory() . '/dt-core/libraries/plugin-update-checker/plugin-update-checker.php' );
+            }
+        }
+        if ( class_exists( 'Puc_v4_Factory' ) ){
+            Puc_v4_Factory::buildUpdateChecker(
+                'https://raw.githubusercontent.com/cairocoder01/dt-outline-vpn/master/version-control.json',
+                __FILE__,
+                'disciple-tools-outline-vpn'
+            );
 
-       }
-   }
+        }
+    }
 } );
