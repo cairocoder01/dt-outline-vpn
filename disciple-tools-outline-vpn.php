@@ -99,88 +99,90 @@ class Disciple_Tools_Outline_VPN {
     }
 
     /**
-     * Adds a 'Switch To' link to each list of user actions on the Users screen.
+     * Adds a 'Send VPN key' link to each list of user actions on the Users screen.
      *
      * @param array<string,string> $actions Array of actions to display for this user row.
      * @param WP_User              $user    The user object displayed in this row.
      * @return array<string,string> Array of actions to display for this user row.
      */
     public function filter_user_row_actions( array $actions, WP_User $user ) {
-        // $link = self::maybe_switch_url( $user );
-        $link = '?action=trigger_outline_vpn_webhook&email=';
-
-        if ( ! $link || !current_user_can( 'manage_dt' ) ) {
+        if ( !current_user_can( 'manage_dt' ) ) {
             return $actions;
         }
 
+        $link = wp_nonce_url(
+            add_query_arg(
+                [
+                    'action' => 'trigger_outline_vpn_webhook',
+                    'email' => rawurlencode( $user->user_email ),
+                ]
+            ),
+            'trigger_outline_vpn_webhook'
+        );
 
         $actions['resend_vpn_email'] = sprintf(
             '<a href="%s">%s</a>',
-            esc_url( $link . $user->user_email ),
-            esc_html__( 'Send VPN key', 'dt-outline-vpn' )
+            esc_url( $link ),
+            esc_html__( 'Send VPN key', 'disciple-tools-outline-vpn' )
         );
 
         return $actions;
     }
 
-    public function action_init()
-    {
+    public function action_init() {
         if ( !isset( $_REQUEST['action'] ) || $_REQUEST['action'] !== 'trigger_outline_vpn_webhook' ) {
             return;
         }
 
         if ( !current_user_can( 'manage_dt' ) ) {
             wp_die( esc_html__( 'Could not send VPN key.', 'disciple-tools-outline-vpn' ), 403 );
-            exit;
         }
 
-        $current_user = ( is_user_logged_in() ) ? wp_get_current_user() : null;
+        check_admin_referer( 'trigger_outline_vpn_webhook' );
 
-        switch ( $_REQUEST['action'] ) {
+        $link = get_option( 'dt_outline_vpn_webhook_url' );
+        $email = isset( $_REQUEST['email'] ) ? sanitize_email( wp_unslash( $_REQUEST['email'] ) ) : '';
 
-            // We're attempting to switch to another user:
-            case 'trigger_outline_vpn_webhook':
-                $link = get_option( 'dt_outline_vpn_webhook_url' );
-                if ( isset( $_REQUEST['email'] ) && isset( $link ) ) {
-                    $email = $_REQUEST['email'];
-                    // error_log( 'triggered: ' . $email);
-
-                    $args = array(
-                        'method' => 'POST',
-                        'body' => json_encode(array(
-                            'data__user_email' => $email
-                        )),
-                    );
-
-                    // POST the data to the endpoint
-                    $result = wp_remote_post( $link, $args );
-
-                    if ( is_wp_error( $result ) ) {
-                        echo '<div id="message" class="error notice is-dismissible"><p>'
-                            . __( 'Error sending request to webhook.', 'disciple-tools-outline-vpn' )
-                            . '</p></div>';
-                    } else {
-                        echo '<div id="message" class="updated notice is-dismissible"><p>'
-                            . __( 'Sent VPN key to user: ', 'disciple-tools-outline-vpn' )
-                            . $email
-                            . '</p></div>';
-                    }
-                } else if ( !isset( $_REQUEST['email'] ) ) {
-                    echo '<div id="message" class="error notice is-dismissible"><p>'
-                        . __( 'Could not send VPN key. Email address is missing.', 'disciple-tools-outline-vpn' )
-                        . '</p></div>';
-                } else if ( !isset( $link ) ) {
-                    echo '<div id="message" class="error notice is-dismissible"><p>'
-                        . __( 'Could not send VPN key. Webhook URL is not configured.', 'disciple-tools-outline-vpn' )
-                        . '</p></div>';
-                } else {
-                    echo '<div id="message" class="error notice is-dismissible"><p>'
-                        . __( 'Could not send VPN key.', 'disciple-tools-outline-vpn' )
-                        . '</p></div>';
-                }
-
-                break;
+        if ( empty( $email ) ) {
+            $this->print_notice( 'error', __( 'Could not send VPN key. Email address is missing.', 'disciple-tools-outline-vpn' ) );
+            return;
         }
+
+        if ( !get_user_by( 'email', $email ) ) {
+            $this->print_notice( 'error', __( 'Could not send VPN key. No user has that email address.', 'disciple-tools-outline-vpn' ) );
+            return;
+        }
+
+        if ( empty( $link ) ) {
+            $this->print_notice( 'error', __( 'Could not send VPN key. Webhook URL is not configured.', 'disciple-tools-outline-vpn' ) );
+            return;
+        }
+
+        // POST the data to the endpoint
+        $result = wp_remote_post( $link, [
+            'method' => 'POST',
+            'body' => wp_json_encode( [
+                'data__user_email' => $email,
+            ] ),
+        ] );
+
+        if ( is_wp_error( $result ) ) {
+            $this->print_notice( 'error', __( 'Error sending request to webhook.', 'disciple-tools-outline-vpn' ) );
+        } else {
+            $this->print_notice( 'updated', __( 'Sent VPN key to user: ', 'disciple-tools-outline-vpn' ) . $email );
+        }
+    }
+
+    /**
+     * Prints a dismissible admin notice.
+     *
+     * @param string $type    Notice class: 'error' or 'updated'.
+     * @param string $message Plain-text message; it is escaped here.
+     */
+    private function print_notice( $type, $message ) {
+        echo '<div id="message" class="' . esc_attr( $type ) . ' notice is-dismissible"><p>'
+            . esc_html( $message )
+            . '</p></div>';
     }
 
     /**
